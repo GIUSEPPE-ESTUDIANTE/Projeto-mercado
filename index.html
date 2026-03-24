@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SuperMercado Online - Premium Mobile</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        /* ====== VARIÁVEIS E TEMA ====== */
+        :root {
+            --bg-primary: #ffffff;
+            --bg-secondary: #f1f5f9;
+            --text-primary: #0f172a;
+            --text-secondary: #64748b;
+            --border: #e2e8f0;
+            --success: #22c55e;
+            --danger: #ef4444;
+            --primary: #3b82f6;
+            --warning: #f59e0b;
+        }
+
+        .dark-mode {
+            --bg-primary: #1e293b;
+            --bg-secondary: #0f172a;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --border: #334155;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; -webkit-tap-highlight-color: transparent; }
+
+        body { background: var(--bg-secondary); color: var(--text-primary); transition: 0.3s; min-height: 100vh; overflow-x: hidden; }
+        .container { max-width: 1200px; margin: auto; padding: 0 15px; }
+
+        /* ====== CABEÇALHO ====== */
+        header { background: var(--bg-primary); position: sticky; top: 0; z-index: 100; border-bottom: 1px solid var(--border); padding: 10px 0; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
+        .header-content { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+        .logo { font-size: 1.2rem; font-weight: 800; color: var(--success); text-decoration: none; white-space: nowrap; }
+
+        /* ====== BOTÕES ====== */
+        .btn { padding: 10px 15px; border: none; border-radius: 12px; cursor: pointer; font-weight: 700; transition: 0.2s; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-success { background: var(--success); color: #fff; }
+        .btn-warning { background: var(--warning); color: #fff; }
+        .btn-outline { background: transparent; border: 2px solid var(--border); color: var(--text-primary); }
+        .btn-sm { padding: 8px 10px; font-size: 12px; }
+
+        /* ====== ROLETA VISUAL ====== */
+        .roulette-wrapper { position: relative; width: 280px; height: 280px; margin: 20px auto; }
+        .wheel-pointer { 
+            position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+            width: 0; height: 0; border-left: 15px solid transparent; border-right: 15px solid transparent;
+            border-top: 30px solid var(--danger); z-index: 10;
+        }
+        .wheel-canvas { 
+            width: 100%; height: 100%; border-radius: 50%; border: 8px solid #333;
+            transition: transform 4s cubic-bezier(0.15, 0, 0.15, 1);
+            background: conic-gradient(
+                #ef4444 0deg 60deg, 
+                #3b82f6 60deg 120deg, 
+                #22c55e 120deg 180deg, 
+                #f59e0b 180deg 240deg, 
+                #8b5cf6 240deg 300deg, 
+                #ec4899 300deg 360deg
+            );
+            display: flex; align-items: center; justify-content: center;
+        }
+        .wheel-center { width: 40px; height: 40px; background: white; border-radius: 50%; z-index: 5; box-shadow: 0 0 10px rgba(0,0,0,0.3); }
+
+        /* ====== PRODUTOS ====== */
+        .products { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 15px; margin: 20px 0; }
+        .card { background: var(--bg-primary); padding: 12px; border-radius: 20px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); text-align: center; border: 1px solid var(--border); display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; }
+        .card img { width: 100%; height: 120px; object-fit: contain; margin-bottom: 10px; border-radius: 12px; background: #fff; }
+        .card strong { font-size: 0.95rem; display: block; height: 40px; overflow: hidden; line-height: 1.2; }
+        .price { color: var(--success); font-size: 1.1rem; font-weight: 800; margin: 8px 0; }
+
+        /* ====== MODAIS ====== */
+        .modal { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.8); display: none; align-items: flex-end; justify-content: center; z-index: 1000; backdrop-filter: blur(8px); }
+        .modal.active { display: flex; }
+        .modal-box { background: var(--bg-primary); padding: 25px; border-radius: 24px 24px 0 0; width: 100%; max-width: 500px; position: relative; animation: slideUp 0.3s ease-out; max-height: 90vh; overflow-y: auto; }
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+        /* ====== CHAT ANA ====== */
+        #chatBtn { position: fixed; bottom: 20px; right: 20px; width: 55px; height: 55px; border-radius: 50%; border: none; background: var(--danger); color: #fff; font-size: 24px; cursor: pointer; z-index: 999; box-shadow: 0 10px 15px rgba(239, 68, 68, 0.3); }
+        #chatAna { position: fixed; bottom: 85px; right: 15px; left: 15px; height: 70vh; background: var(--bg-primary); border-radius: 20px; box-shadow: 0 20px 25px rgba(0,0,0,0.1); display: none; flex-direction: column; z-index: 999; overflow: hidden; border: 1px solid var(--border); }
+        @media (min-width: 500px) { #chatAna { width: 350px; left: auto; } }
+        .chat-header { background: var(--danger); color: white; padding: 15px; font-weight: 800; display: flex; justify-content: space-between; }
+        #chatBody { flex: 1; padding: 15px; overflow-y: auto; background: var(--bg-secondary); display: flex; flex-direction: column; gap: 10px; }
+        .bubble { padding: 10px 14px; border-radius: 15px; font-size: 14px; max-width: 85%; line-height: 1.4; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .bot { background: white; align-self: flex-start; border-bottom-left-radius: 2px; color: #333; }
+        .user { background: var(--primary); color: white; align-self: flex-end; border-bottom-right-radius: 2px; }
+        .chat-footer { padding: 10px; background: var(--bg-primary); border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; max-height: 200px; overflow-y: auto; }
+        .avatar { width: 32px; height: 32px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; background: var(--success); font-size: 12px; }
+        .notification { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: var(--text-primary); color: var(--bg-primary); padding: 10px 20px; border-radius: 50px; display: none; z-index: 2000; font-size: 13px; font-weight: 600; }
+    @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
+}
+.error-points {
+    animation: shake 0.3s ease-in-out;
+    color: var(--danger) !important;
+    transition: 0.3s;
+    font-size: 16px; /* Aumenta um pouco para dar destaque */
+}
+    
+    /* Estilo do Modal de Perfil */
+.modal-profile {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 5000;
+    backdrop-filter: blur(5px);
+}
+.modal-profile.active { display: flex; }
+
+.profile-card {
+    background: var(--bg-primary);
+    width: 90%;
+    max-width: 380px;
+    border-radius: 24px;
+    padding: 30px;
+    text-align: center;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+}
+
+.profile-img-editable {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    margin: 0 auto 15px;
+    border: 4px solid var(--primary);
+    object-fit: cover;
+    background: #f1f5f9;
+/*}
+body {
+    display: flex;
+    flex-direction: column;
+}
+main {
+    flex: 1; /* Isso empurra o rodapé para baixo */
+}
+    
+
+
+    </style>
+</head>
+<body>
+
+<div class="notification" id="notify"></div>
+
+<header>
+    <div class="container header-content">
+        <a href="index.html" class="logo">🛒 Mercado Juda</a>
+        <div id="user-area"></div>
+        <nav style="display:flex; gap:8px;">
+            <button class="btn btn-outline" style="padding: 8px;" onclick="openCart()">🛒 <span id="cartCount">0</span></button>
+            <button class="btn btn-outline" style="padding: 8px;" onclick="toggleTheme()">🌓</button>
+        </nav>
+    </div>
+</header>
+
+<main class="container">
+    <div style="display: flex; gap: 10px; margin-top: 15px; overflow-x: auto; padding-bottom: 5px;">
+        <button class="btn btn-warning btn-sm" onclick="openRoulette()">🎰 Ganhar Desconto</button>
+        <button class="btn btn-primary btn-sm" onclick="abrirHistorico()">📦 Meus Pedidos</button>
+    </div>
+    
+    <div style="margin-top:10px; font-size:12px; font-weight:bold; color:var(--primary)">
+        Meus Pontos: <span id="displayPoints">0</span>
+    </div>
+    <section class="products" id="products"></section>
+</main>
+
+
+
+<div class="modal" id="cartModal">
+    <div class="modal-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+            <h2>Meu Carrinho</h2>
+            <span style="font-size:24px; cursor:pointer;" onclick="closeModal('cartModal')">×</span>
+        </div>
+        <div id="cartItems"></div>
+        <div style="border-top:2px solid var(--border);padding-top:15px;margin-top:10px">
+            <div id="discountDisplay" style="color:var(--success); font-weight:bold; font-size:12px; display:none; margin-bottom:5px;"></div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:10px">
+                <strong>Total:</strong>
+                <span style="color:var(--success);font-size:1.4rem;font-weight:800">R$ <span id="total">0.00</span></span>
+            </div>
+            <button class="btn btn-success" style="width:100%;justify-content:center;padding:15px" onclick="checkout()">FINALIZAR COMPRA</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="rouletteModal">
+    <div class="modal-box" style="text-align:center;border-radius:24px">
+        <span class="close" onclick="closeModal('rouletteModal')" style="position:absolute; right:20px; font-size:24px; cursor:pointer;">×</span>
+        <h2>Roleta da Sorte</h2>
+        <p style="color:var(--text-secondary); margin-bottom:10px;">Gire por 60 pontos e ganhe até 40%!</p>
+        
+        <div class="roulette-wrapper">
+            <div class="wheel-pointer"></div>
+            <div class="wheel-canvas" id="wheel">
+                <div class="wheel-center"></div>
+            </div>
+        </div>
+
+        <button class="btn btn-success" id="spinBtn" onclick="spin()" style="padding:15px 30px; width:100%;">GIRAR (60 PONTOS)</button>
+        <h3 id="rouletteResult" style="margin-top:20px;color:var(--success)"></h3>
+    </div>
+</div>
+
+<div class="modal" id="historyModal">
+    <div class="modal-box" style="max-height:80vh">
+        <span class="close" onclick="closeModal('historyModal')" style="position:absolute; right:20px; font-size:24px; cursor:pointer;">×</span>
+        <h2>Meus Pedidos</h2>
+        <p id="historyUser" style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;"></p>
+        <div id="historyList" style="margin-top:15px;overflow-y:auto"></div>
+    </div>
+</div>
+<div class="modal" id="logoutModal">
+    <div class="modal-box" style="text-align:center; border-radius: 24px; align-self: center; margin-bottom: 20px;">
+        <div style="font-size: 50px; margin-bottom: 10px;">👋</div>
+        <h2 style="margin-bottom: 10px;">Já vai embora?</h2>
+        <p style="color:var(--text-secondary); margin-bottom: 25px;">Tem certeza que deseja sair da sua conta?</p>
+        <div style="display: flex; gap: 10px;">
+            <button class="btn btn-outline" style="flex:1; justify-content: center;" onclick="closeModal('logoutModal')">Cancelar</button>
+            <button class="btn btn-danger" style="flex:1; justify-content: center; background: var(--danger); color:white;" onclick="confirmarLogout()">Sim, Sair</button>
+        </div>
+    </div>
+</div>
+
+<button id="chatBtn" onclick="toggleChat()">🤖</button>
+<div id="chatAna">
+    <div class="chat-header"><span>Ana Assistente</span><span onclick="toggleChat()" style="cursor:pointer">×</span></div>
+    <div id="chatBody"></div>
+    <div class="chat-footer" id="chatOptions"></div>
+    
+</div>
+
+
+<script>
+// 1. Lista de produtos base (fixos)
+
+
+const productsBase = [
+    {id:1, name:'Coca-cola 2L', price:15.9, image:'/imagens/cocacola.jpg'},
+    {id:2, name:'Acuçar União 1Kg', price:3.85, image:'/imagens/acucauniao.png'},
+    {id:3, name:'Pasta Colgate', price:9.4, image:'/imagens/colgate.png'},
+    {id:4, name:'Creme Dental Sorriso Carvão 90g Ativado', price:6.70, image:'/imagens/sorriso.jpg'},
+    {id:5, name:'Óleo de Soja 900ml', price:7.85, image:'/imagens/oleoliza.jpg'},
+    {id:6, name:'Detergente ypê Trasparente', price:2.50, image:'/imagens/ype.png'},
+    {id:7, name:'Leite Integral UHT 1L Italac', price:5.75, image:'/imagens/leiteitalac.png'},
+    {id:8, name:'Banana Ruffles 100G', price:10.9, image:'/imagens/ruffles.jpg'},
+    {id:9, name:'Salgadinho Cebola Fofura', price:2.20, image:'Imagens/forfura.jpg'},
+    {id:10, name:'Creme skala 1 litro', price:13.50, image:'/imagens/skala.png'}
+];
+
+
+// Variáveis de estado
+let cart = JSON.parse(localStorage.getItem('cart')) || [];
+let discount = parseFloat(localStorage.getItem('user_discount')) || 0;
+let userPoints = parseInt(localStorage.getItem('user_points')) || 60; 
+
+// --- FUNÇÕES DE USUÁRIO (O QUE ESTAVA FALTANDO) ---
+
+function renderUser() {
+    const area = document.getElementById('user-area');
+    const user = JSON.parse(localStorage.getItem('user'));
+    const logged = localStorage.getItem('logged');
+
+    if (logged === 'true' && user) {
+        area.innerHTML = `
+            <div style="display:flex;align-items:center;gap:8px">
+                <div class="avatar">${user.usuario[0].toUpperCase()}</div>
+                <div style="display:flex; flex-direction:column">
+                    <span style="font-size:12px; font-weight:800">Olá, ${user.usuario}</span>
+                    <button onclick="logout()" style="background:none; border:none; color:red; font-size:10px; cursor:pointer; text-align:left; font-weight:bold; padding:0">SAIR DA CONTA</button>
+                </div>
+            </div>
+        `;
+    } else {
+        area.innerHTML = `<button class="btn btn-primary btn-sm" onclick="window.location.href='login.html'">Entrar</button>`;
+    }
+}
+
+function logout() {
+    if(confirm("Deseja realmente sair?")) {
+        localStorage.setItem('logged', 'false');
+        window.location.reload();
+    }
+}
+
+// --- FUNÇÕES DE PRODUTOS ---
+
+function getFullProductList() {
+    const custom = JSON.parse(localStorage.getItem('custom_products')) || [];
+    return [...productsBase, ...custom];
+}
+
+function renderProducts() {
+    const container = document.getElementById('products');
+    const allProducts = getFullProductList(); // Pega a lista unificada
+    
+    container.innerHTML = allProducts.map(prod => `
+        <article class="card">
+            <img src="${prod.image}" alt="${prod.name}" loading="lazy" onerror="this.src='https://cdn-icons-png.flaticon.com/512/1162/1162456.png'">
+            <strong>${prod.name}</strong>
+            <div class="price">R$ ${Number(prod.price).toFixed(2)}</div>
+            <button class="btn btn-success btn-sm" style="width:100%; justify-content:center" onclick="addToCart(${prod.id})">Adicionar</button>
+        </article>
+    `).join('');
+    
+    document.getElementById('displayPoints').innerText = userPoints;
+}
+
+function addToCart(id) {
+    const allProducts = getFullProductList();
+    const prod = allProducts.find(p => p.id === id);
+    const item = cart.find(i => i.id === id);
+    
+    if(item) item.q++; else cart.push({...prod, q: 1});
+    saveCart();
+    notify('🛒 Adicionado!');
+}
+
+// Inicia tudo ao carregar
+renderUser();
+renderProducts();
+
+
+
+
+function saveCart() {
+    localStorage.setItem('cart', JSON.stringify(cart));
+    renderCart();
+}
+
+function renderCart() {
+    const list = document.getElementById('cartItems');
+    let subtotal = 0;
+    list.innerHTML = cart.length ? '' : '<p style="text-align:center; padding:30px;">Vazio...</p>';
+    cart.forEach(item => {
+        subtotal += item.price * item.q;
+        list.innerHTML += `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;background:var(--bg-secondary);padding:10px;border-radius:12px;">
+            <div style="font-size:13px"><strong>${item.name}</strong><br>R$ ${item.price.toFixed(2)}</div>
+            <div style="display:flex;align-items:center;gap:8px">
+                <button class="btn-outline" style="width:25px;height:25px;" onclick="updateQuantity(${item.id},-1)">-</button>
+                <span>${item.q}</span>
+                <button class="btn-outline" style="width:25px;height:25px;" onclick="updateQuantity(${item.id},1)">+</button>
+            </div>
+        </div>`;
+    });
+
+    if(discount > 0) {
+        document.getElementById('discountDisplay').style.display = 'block';
+        document.getElementById('discountDisplay').innerText = `DESCONTO APLICADO: ${discount*100}%`;
+    }
+
+    const finalTotal = subtotal * (1 - discount);
+    document.getElementById('total').innerText = finalTotal.toFixed(2);
+    document.getElementById('cartCount').innerText = cart.reduce((acc, curr) => acc + curr.q, 0);
+}
+
+function updateQuantity(id, change) {
+    const item = cart.find(i => i.id === id);
+    if (item) {
+        item.q += change;
+        if (item.q <= 0) cart = cart.filter(i => i.id !== id);
+    }
+    saveCart();
+}
+
+/** ROLETA QUE GIRA DE VERDADE **/
+// --- LÓGICA DA ROLETA (RECUPERADA E ATUALIZADA) ---
+
+let currentRotation = 0; // Mantemos o estado da rotação globalmente
+
+function spin() {
+    const wheel = document.getElementById('wheel');
+    const btn = document.getElementById('spinBtn');
+    const resultTxt = document.getElementById('rouletteResult');
+    const pointsDisplay = document.getElementById('displayPoints').parentElement;
+
+    // 1. Verificação de Pontos
+    if (userPoints < 60) {
+        pointsDisplay.classList.add('error-points');
+        resultTxt.innerText = "❌ PONTOS INSUFICIENTES!";
+        resultTxt.style.color = "var(--danger)";
+        
+        setTimeout(() => {
+            pointsDisplay.classList.remove('error-points');
+        }, 500);
+        return;
+    }
+
+    // 2. Cobrança dos Pontos
+    userPoints -= 60;
+    localStorage.setItem('user_points', userPoints);
+    document.getElementById('displayPoints').innerText = userPoints;
+
+    // 3. Início do Giro
+    btn.disabled = true;
+    resultTxt.style.color = "var(--warning)";
+    resultTxt.innerText = "🎰 SORTEANDO...";
+
+    // Cálculo da rotação: 1800 graus (5 voltas completas) + ângulo aleatório
+    const extraDegrees = Math.floor(Math.random() * 360);
+    currentRotation += 1800 + extraDegrees; 
+    
+    // Aplica o giro visual no CSS
+    wheel.style.transform = `rotate(${currentRotation}deg)`;
+
+    // 4. Resultado após a animação (4 segundos)
+    setTimeout(() => {
+        // O ângulo final real é o resto da divisão por 360
+        // Precisamos inverter o ângulo para saber onde o ponteiro (que está no topo) parou
+        // Ângulo lido de forma horária
+        const actualAngle = (360 - (currentRotation % 360)) % 360;
+        let win = 0;
+        
+        // Mapeamento das fatias (6 fatias de 60 graus cada)
+        if (actualAngle >= 0 && actualAngle < 60) win = 0.40;      // Vermelho
+        else if (actualAngle >= 60 && actualAngle < 120) win = 0.15; // Rosa
+        else if (actualAngle >= 120 && actualAngle < 180) win = 0.30; // Roxo
+        else if (actualAngle >= 180 && actualAngle < 240) win = 0.20; // Laranja
+        else if (actualAngle >= 240 && actualAngle < 300) win = 0.10; // Verde
+        else win = 0.05; // Azul
+
+        // 5. Salva o desconto e atualiza o carrinho
+        discount = win;
+        localStorage.setItem('user_discount', discount);
+        
+        resultTxt.style.color = "var(--success)";
+        resultTxt.innerText = `✅ GANHOU ${win*100}% OFF!`;
+        
+        // Atualiza os valores no carrinho e na interface
+        if (typeof renderCart === "function") renderCart();
+        
+        btn.disabled = false;
+    }, 4000);
+}
+
+// Garanta que ao abrir a modal, o botão mostre o custo
+function openRoulette() {
+    document.getElementById('rouletteModal').classList.add('active');
+    document.getElementById('rouletteResult').innerText = "";
+}
+
+
+
+/** HISTÓRICO 100% PRIVADO **/
+function abrirHistorico() {
+    const user = JSON.parse(localStorage.getItem('user'));
+    const logged = localStorage.getItem('logged');
+
+    if (logged !== 'true' || !user) {
+        return alert("Faça login para ver SEUS pedidos!");
+    }
+
+    document.getElementById('historyUser').innerText = `Mostrando pedidos de: ${user.usuario}`;
+    const list = document.getElementById('historyList');
+    
+    // Busca todos os pedidos do sistema
+    const todosOsPedidos = JSON.parse(localStorage.getItem('pedidos_historico')) || [];
+    
+    // FILTRO DE PRIVACIDADE: Só mostra se o campo 'usuario' do pedido for igual ao logado
+    const meusPedidos = todosOsPedidos.filter(p => p.cliente === user.usuario);
+    
+    document.getElementById('historyModal').classList.add('active');
+
+    if (meusPedidos.length === 0) {
+        list.innerHTML = `<p style="text-align:center; padding:20px; color:gray;">Nenhum pedido encontrado para esta conta.</p>`;
+        return;
+    }
+
+    list.innerHTML = meusPedidos.map(p => `
+        <div style="background:var(--bg-secondary); padding:15px; border-radius:15px; margin-bottom:10px; border-left: 5px solid var(--success);">
+            <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
+                <span style="font-weight:800; font-size:11px;">${p.id}</span>
+                <span style="font-size:11px;">${p.data}</span>
+            </div>
+            <p style="font-size:14px; font-weight:600;">${p.status}</p>
+            <div style="display:flex; justify-content:space-between; margin-top:10px; border-top:1px solid var(--border); padding-top:8px;">
+                <span style="font-size:12px;">${p.itens} itens</span>
+                <span style="font-weight:800; color:var(--success);">R$ ${p.total}</span>
+            </div>
+        </div>
+    `).join('');
+}
+
+/** RESTANTE DAS FUNÇÕES **/
+function renderUser() {
+    const area = document.getElementById('user-area');
+    const user = JSON.parse(localStorage.getItem('user'));
+    const logged = localStorage.getItem('logged');
+    if (logged === 'true' && user) {
+        area.innerHTML = `
+            <div style="display:flex;align-items:center;gap:8px">
+                <div class="avatar">${user.usuario[0].toUpperCase()}</div>
+                <button onclick="abrirModalLogout()" style="background:none;border:none;color:var(--danger);font-size:11px;font-weight:800;cursor:pointer">SAIR</button>
+            </div>`;
+    } else {
+        area.innerHTML = `<a href="login.html" class="btn btn-primary btn-sm">LOGIN</a>`;
+    }
+}
+
+function abrirModalLogout() {
+    const modal = document.getElementById('logoutModal');
+    modal.classList.add('active');
+    // Reseta opacidade caso tenha sido fechada antes
+    modal.style.opacity = '1';
+    modal.querySelector('.modal-box').style.transform = 'scale(1)';
+}
+
+function confirmarLogout() {
+    const modal = document.getElementById('logoutModal');
+    const box = modal.querySelector('.modal-box');
+
+    // Aplica animação de encolher e sumir (Scale 0.2)
+    modal.style.transition = 'opacity 0.4s ease';
+    box.style.transition = 'all 0.4s cubic-bezier(0.6, -0.28, 0.735, 0.045)';
+    
+    box.style.transform = 'scale(0.2)'; 
+    box.style.opacity = '0';
+    modal.style.opacity = '0';
+
+    // Aguarda a animação visual antes de limpar os dados e atualizar
+    setTimeout(() => {
+        localStorage.removeItem('logged');
+        location.reload();
+    }, 400);
+}
+
+
+function checkout() {
+    if(cart.length === 0) return alert('Carrinho vazio!');
+    if(localStorage.getItem('logged') !== 'true') { window.location.href = 'login.html'; return; }
+    
+    // Ao finalizar, o usuário ganha pontos (Ex: 20 pontos por compra)
+    userPoints += 20;
+    localStorage.setItem('user_points', userPoints);
+    
+    localStorage.setItem('temp_total_checkout', document.getElementById('total').innerText);
+    window.location.href = 'pagamento1.html';
+}
+
+/** FUNÇÕES DO CHAT ANA (VERSÃO COM AÇÕES REAIS) **/
+function toggleChat() { 
+    const c = document.getElementById('chatAna');
+    const b = document.getElementById('chatBody');
+    
+    if (c.style.display === 'flex') {
+        c.style.display = 'none';
+    } else {
+        c.style.display = 'flex';
+        b.innerHTML = '<div class="bubble bot">Olá! Sou a Ana. Como posso te ajudar hoje?</div>';
+        renderChatOptions();
+        setTimeout(() => { b.scrollTop = b.scrollHeight; }, 100);
+    }
+}
+
+/** CHAT ANA - 9 OPÇÕES + MODO LIBRAS + PERSONALIZAÇÃO **/
+let modoLibrasAtivo = false;
+
+function toggleChat() { 
+    const c = document.getElementById('chatAna');
+    const b = document.getElementById('chatBody');
+    
+    // Busca o nome do usuário logado
+    const usuarioLogado = JSON.parse(localStorage.getItem('user'));
+    const nomeExibir = usuarioLogado ? usuarioLogado.usuario : "cliente";
+
+    c.style.display = (c.style.display === 'flex') ? 'none' : 'flex';
+    
+    if(c.style.display === 'flex') {
+        // Mensagem de boas-vindas personalizada com o nome
+        b.innerHTML = `<div class="bubble bot">Olá, <b>${nomeExibir}</b>! Eu sou a Ana, como posso ajudar você?</div>`;
+        renderChatOptions();
+        setTimeout(() => { b.scrollTop = b.scrollHeight; }, 100);
+    }
+}
+
+function renderChatOptions() {
+    const area = document.getElementById('chatOptions');
+    
+    const opcoes = [
+        { 
+            n: modoLibrasAtivo ? "🔙 Voltar Modo Normal" : "🤟 Ativar Modo LIBRAS", 
+            r: modoLibrasAtivo ? "Modo normal ativado! ✅" : "MODO LIBRAS ATIVADO! 🤟",
+            acao: "TROCAR_MODO" 
+        },
+        { 
+            n: modoLibrasAtivo ? "📦 STATUS PEDIDO ❓" : "🚚 Status do meu Pedido", 
+            r: modoLibrasAtivo ? "🖐️ OLHAR-HISTÓRICO... AGUARDAR! ⏳" : "Vou abrir o seu histórico de pedidos agora.",
+            acao: "PEDIDO"
+        },
+        { 
+            n: modoLibrasAtivo ? "💰 GANHAR PONTOS ❓" : "💰 Como ganhar pontos?", 
+            r: modoLibrasAtivo ? "🛒 COMPRAR ✅ PONTOS++" : "Você ganha pontos a cada compra realizada!" 
+        },
+        { 
+            n: modoLibrasAtivo ? "🎰 ROLETA ERRO ❓" : "🎰 Problema na Roleta", 
+            r: modoLibrasAtivo ? "🔄 ATUALIZAR... TENTAR NOVO" : "Tente atualizar a página para girar novamente." 
+        },
+        { 
+            n: modoLibrasAtivo ? "💳 PAGAR COMO ❓" : "💳 Formas de Pagamento", 
+            r: modoLibrasAtivo ? "📱 PIX / 💳 CARTÃO ✅" : "Aceitamos PIX e todos os Cartões de Crédito." 
+        },
+        { 
+            n: modoLibrasAtivo ? "🕒 ENTREGA ❓" : "🕒 Prazo de Entrega", 
+            r: modoLibrasAtivo ? "🕒 24 HORAS ✅ CHEGAR" : "O prazo médio de entrega é de 24 horas." 
+        },
+        { 
+            n: modoLibrasAtivo ? "🔑 LOGIN ERRO ❓" : "🔑 Erro ao entrar (Login)", 
+            r: modoLibrasAtivo ? "🔑 SENHA... CONFERIR ✅" : "Verifique se o seu e-mail e senha estão corretos." 
+        },
+        { 
+            n: modoLibrasAtivo ? "🙋 PESSOA FALAR" : "🙋 Falar com atendente", 
+            r: modoLibrasAtivo ? "📱 REDIRECIONANDO PARA WHATSAPP... 🤳" : "Estou te redirecionando para o nosso atendimento no WhatsApp agora!",
+            acao: "WHATSAPP"
+        },
+        { 
+            n: modoLibrasAtivo ? "🔄 LIMPAR ❌" : "❌ Encerrar Chat", 
+            r: modoLibrasAtivo ? "👋 TCHAU! FECHAR 🚪" : "Obrigada por falar comigo! Até logo.",
+            acao: "FECHAR"
+        }
+    ];
+
+    area.innerHTML = opcoes.map(o => `
+        <button class="btn btn-outline btn-sm" style="width:100%; text-align:left; margin-bottom:5px; padding:10px; font-weight:700; border-color:var(--primary);" 
+        onclick="anaResponder('${o.n}', '${o.r}', '${o.acao || ''}')">${o.n}</button>
+    `).join('');
+}
+
+function anaResponder(pergunta, resposta, acao) {
+    const b = document.getElementById('chatBody');
+    b.innerHTML += `<div class="bubble user">${pergunta}</div>`;
+    
+    setTimeout(() => {
+        b.innerHTML += `<div class="bubble bot">👩‍🏫 <b>Ana:</b><br>${resposta}</div>`;
+        b.scrollTo({ top: b.scrollHeight, behavior: 'smooth' });
+
+        if (acao === "TROCAR_MODO") {
+            modoLibrasAtivo = !modoLibrasAtivo;
+            setTimeout(renderChatOptions, 500);
+        }
+        
+        if (acao === "PEDIDO") {
+            setTimeout(() => { toggleChat(); abrirHistorico(); }, 1500);
+        }
+
+        if (acao === "WHATSAPP") {
+            // Redireciona para o link solicitado pelo usuário
+            setTimeout(() => { 
+                window.open('https://web.whatsapp.com/mobile/', '_blank'); 
+            }, 1500);
+        }
+
+        if (acao === "FECHAR") {
+            setTimeout(() => { b.innerHTML = ""; toggleChat(); }, 1000);
+        }
+    }, 600);
+}
+
+
+
+/** FUNÇÕES DE APOIO CORRIGIDAS **/
+function openCart() { renderCart(); document.getElementById('cartModal').classList.add('active'); }
+function openRoulette() { document.getElementById('rouletteModal').classList.add('active'); }
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+function toggleTheme() { document.body.classList.toggle('dark-mode'); }
+
+function logout() { 
+    localStorage.removeItem('logged'); 
+    localStorage.removeItem('user'); 
+    location.reload(); 
+}
+
+// Inicialização
+document.addEventListener('DOMContentLoaded', () => {
+    if(typeof renderProducts === "function") renderProducts();
+    if(typeof renderCart === "function") renderCart();
+    if(typeof renderUser === "function") renderUser();
+});
+
+
+function openCart() { renderCart(); document.getElementById('cartModal').classList.add('active'); }
+function openRoulette() { document.getElementById('rouletteModal').classList.add('active'); }
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+function toggleTheme() { document.body.classList.toggle('dark-mode'); }
+function logout() { localStorage.removeItem('logged'); location.reload(); }
+function notify(msg) { const n = document.getElementById('notify'); n.innerText = msg; n.style.display = 'block'; setTimeout(() => n.style.display = 'none', 2000); }
+
+renderProducts(); renderCart(); renderUser();
+</script>
+    <footer style="background: var(--bg-primary); border-top: 1px solid var(--border); margin-top: 50px; padding: 40px 0 20px 0;">
+    <div class="container">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 30px; margin-bottom: 30px;">
+            
+            <div>
+                <h3 style="color: var(--success); margin-bottom: 15px;">🛒 Mercado Juda</h3>
+                <p style="color: var(--text-secondary); font-size: 14px; line-height: 1.6;">
+                    Sua melhor opção para compras online com rapidez, segurança e o melhor sistema de pontos da região.
+                </p>
+            </div>
+
+            <div>
+                <h4 style="margin-bottom: 15px; font-size: 16px;">Links Úteis</h4>
+                <ul style="list-style: none; font-size: 14px; color: var(--text-secondary);">
+                    <li style="margin-bottom: 8px; cursor: pointer;" onclick="window.location.href='index.html'">Página Inicial</li>
+                    <li style="margin-bottom: 8px; cursor: pointer;" onclick="openProfile()">Meu Perfil</li>
+                    <li style="margin-bottom: 8px; cursor: pointer;" onclick="abrirHistorico()">Meus Pedidos</li>
+                    <li style="margin-bottom: 8px; cursor: pointer;" onclick="openRoulette()">Roleta de Descontos</li>
+                </ul>
+            </div>
+
+            <div>
+                <h4 style="margin-bottom: 15px; font-size: 16px;">Atendimento</h4>
+                <p style="color: var(--text-secondary); font-size: 14px; margin-bottom: 8px;">📍 Rua do Comércio, 123</p>
+                <p style="color: var(--text-secondary); font-size: 14px; margin-bottom: 8px;">📞 (11) 99999-9999</p>
+                <p style="color: var(--text-secondary); font-size: 14px;">📧 suporte@mercadojuda.com</p>
+            </div>
+
+        </div>
+
+        <div style="border-top: 1px solid var(--border); pt-20px; text-align: center; padding-top: 20px;">
+            <p style="color: var(--text-secondary); font-size: 12px; font-weight: 600;">
+                © 2026 Mercado Juda Online. Todos os direitos reservados.
+            </p>
+            <div style="margin-top: 10px; display: flex; justify-content: center; gap: 15px;">
+                <span style="font-size: 20px; filter: grayscale(1);">💳</span>
+                <span style="font-size: 20px; filter: grayscale(1);">💵</span>
+                <span style="font-size: 20px; filter: grayscale(1);">📱</span>
+            </div>
+        </div>
+    </div>
+
+<div style="display:flex; gap:15px; flex-wrap:wrap;">
+
+  <button onclick="window.location.href='logística.html'" class="btn">
+    📦 Logística
+  </button> 
+  <p></p>
+  <button onclick="window.location.href='marcaponto.html'" class="btn">
+    ⏱️ Marcar Ponto
+  </button>
+
+</div>
+
+
+
+</footer>
+
+</body>
+</html>
